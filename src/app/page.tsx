@@ -1,53 +1,138 @@
-import Link from "next/link";
+"use client";
 
-import { LatestPost } from "~/app/_components/post";
-import { api, HydrateClient } from "~/trpc/server";
+import { useState } from "react";
+import { ConversionConfig } from "~/app/_components/conversion-config";
+import { ConversionExecutor } from "~/app/_components/conversion-executor";
+import { FileUpload } from "~/app/_components/file-upload";
 
-export default async function Home() {
-  const hello = await api.post.hello({ text: "from tRPC" });
+export default function Home() {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [conversionConfig, setConversionConfig] = useState<{
+    presetId?: string;
+    customCommand?: string[];
+  }>({});
 
-  void api.post.getLatest.prefetch();
+  const handleReset = () => {
+    setSelectedFile(null);
+    setConversionConfig({});
+  };
 
   return (
-    <HydrateClient>
-      <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-[#2e026d] to-[#15162c] text-white">
-        <div className="container flex flex-col items-center justify-center gap-12 px-4 py-16">
-          <h1 className="text-5xl font-extrabold tracking-tight sm:text-[5rem]">
-            Create <span className="text-[hsl(280,100%,70%)]">T3</span> App
-          </h1>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-8">
-            <Link
-              className="flex max-w-xs flex-col gap-4 rounded-xl bg-white/10 p-4 hover:bg-white/20"
-              href="https://create.t3.gg/en/usage/first-steps"
-              target="_blank"
-            >
-              <h3 className="text-2xl font-bold">First Steps →</h3>
-              <div className="text-lg">
-                Just the basics - Everything you need to know to set up your
-                database and authentication.
+    <main className="min-h-screen bg-white">
+      {/* Header */}
+      <div className="border-b border-gray-300 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <h1 className="text-4xl font-bold text-gray-900">RiftForge</h1>
+          <p className="mt-2 text-gray-600">
+            File conversion powered by FFmpeg
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-6xl px-4 py-12">
+        <div className="grid gap-8 md:grid-cols-3">
+          {/* Step 1: Upload */}
+          <div>
+            <div className="mb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-gray-900 bg-gray-900 text-sm font-bold text-white">
+                  1
+                </div>
+                <h2 className="text-xl font-bold text-gray-900">
+                  Select File
+                </h2>
               </div>
-            </Link>
-            <Link
-              className="flex max-w-xs flex-col gap-4 rounded-xl bg-white/10 p-4 hover:bg-white/20"
-              href="https://create.t3.gg/en/introduction"
-              target="_blank"
-            >
-              <h3 className="text-2xl font-bold">Documentation →</h3>
-              <div className="text-lg">
-                Learn more about Create T3 App, the libraries it uses, and how
-                to deploy it.
-              </div>
-            </Link>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-2xl text-white">
-              {hello ? hello.greeting : "Loading tRPC query..."}
-            </p>
+            </div>
+            <FileUpload
+              onFileSelect={setSelectedFile}
+              selectedFile={selectedFile}
+            />
           </div>
 
-          <LatestPost />
+          {/* Step 2: Configure */}
+          <div>
+            <div className="mb-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                    selectedFile
+                      ? "border-gray-900 bg-gray-900 text-white"
+                      : "border-gray-300 bg-gray-100 text-gray-400"
+                  }`}
+                >
+                  2
+                </div>
+                <h2 className="text-xl font-bold text-gray-900">
+                  Configure
+                </h2>
+              </div>
+            </div>
+            <ConversionConfig
+              selectedFile={selectedFile}
+              onConfigChange={setConversionConfig}
+            />
+          </div>
+
+          {/* Step 3: Convert */}
+          <div>
+            <div className="mb-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                    selectedFile &&
+                    (conversionConfig.presetId ||
+                      conversionConfig.customCommand)
+                      ? "border-gray-900 bg-gray-900 text-white"
+                      : "border-gray-300 bg-gray-100 text-gray-400"
+                  }`}
+                >
+                  3
+                </div>
+                <h2 className="text-xl font-bold text-gray-900">
+                  Convert
+                </h2>
+              </div>
+            </div>
+            <ConversionExecutor
+              selectedFile={selectedFile}
+              config={conversionConfig}
+              onReset={handleReset}
+            />
+          </div>
         </div>
-      </main>
-    </HydrateClient>
+      </div>
+
+      {/* Footer */}
+      <div className="border-t border-gray-300 bg-gray-50 mt-16">
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <div className="grid gap-8 md:grid-cols-3">
+            <div>
+              <h3 className="font-bold text-gray-900 mb-2">Supported Formats</h3>
+              <div className="text-sm text-gray-600 space-y-1">
+                <div>Video: MP4, MKV, AVI, MOV, WebM</div>
+                <div>Audio: MP3, WAV, FLAC, AAC, OGG</div>
+                <div>Image: JPG, PNG, WebP, GIF</div>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-bold text-gray-900 mb-2">Features</h3>
+              <div className="text-sm text-gray-600 space-y-1">
+                <div>✓ Preset conversions</div>
+                <div>✓ Custom FFmpeg commands</div>
+                <div>✓ Local processing</div>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-bold text-gray-900 mb-2">About</h3>
+              <div className="text-sm text-gray-600">
+                RiftForge uses FFmpeg to convert media files locally on your
+                machine. No files are uploaded to external servers.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
